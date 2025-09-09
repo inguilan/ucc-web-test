@@ -1,0 +1,67 @@
+// Este archivo extiende el entorno de prueba de Jest.
+
+import "@testing-library/jest-dom";
+import { TextEncoder, TextDecoder } from "util";
+
+// Polyfill para TextEncoder/TextDecoder
+if (typeof global.TextEncoder === "undefined") {
+  (global as any).TextEncoder = TextEncoder;
+}
+
+if (typeof global.TextDecoder === "undefined") {
+  (global as any).TextDecoder = TextDecoder;
+}
+
+Object.defineProperty(window, "matchMedia", {
+  writable: true,
+  value: (query: string) => ({ // <-- Aquí se agrega ': string'
+    matches: false, // Puedes cambiar a 'true' para simular el modo oscuro en tus tests.
+    media: query,
+    onchange: null,
+    addListener: jest.fn(),
+    removeListener: jest.fn(),
+    addEventListener: jest.fn(),
+    removeEventListener: jest.fn(),
+    dispatchEvent: jest.fn(),
+  }),
+});
+
+// Mock localStorage with a proper implementation
+const localStorageMock = (() => {
+  let store: { [key: string]: string } = {};
+
+  return {
+    getItem(key: string) {
+      return store[key] || null;
+    },
+    setItem(key: string, value: string) {
+      store[key] = value.toString();
+    },
+    removeItem(key: string) {
+      delete store[key];
+    },
+    clear() {
+      store = {};
+    },
+  };
+})();
+
+Object.defineProperty(window, "localStorage", {
+  value: localStorageMock,
+  writable: true,
+});
+
+Object.defineProperty(document, "documentElement", {
+  value: {
+    classList: {
+      toggle: jest.fn(),
+      add: jest.fn(),
+      remove: jest.fn(),
+    },
+  },
+  writable: true,
+});
+
+Object.defineProperty(document, "dispatchEvent", {
+  value: jest.fn(),
+});
